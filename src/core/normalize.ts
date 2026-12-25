@@ -10,5 +10,5 @@ export function toWesternDigits(value: string): string {
  * separators still fail validation.
  */
 export function normalizeId(nationalId: string | number): string {
-  return toWesternDigits(String(nationalId).trim());
+  return toWesternDigits(String(nationalId ?? "").trim());
 }
