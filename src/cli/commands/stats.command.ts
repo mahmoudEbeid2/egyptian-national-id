@@ -1,24 +1,15 @@
-import { Command } from "commander";
 import { stats } from "../../engine";
-import { readJsonArray, runAction } from "../utils";
+import { Command } from "../command";
+import { FILE_ARGUMENT, KEY_OPTION, printJson, readJsonArray } from "../utils";
 
-export function statsCommand(program: Command) {
-  program
-    .command("stats")
-    .argument("<file>", "Path to JSON file")
-    .option("--key <key>", "Key containing national ID")
-    .description("Get statistics from IDs")
-    .action((file, options) =>
-      runAction(() => {
-        const data = readJsonArray(file);
-
-        const ids = options.key
-          ? data.map((item: any) => item?.[options.key]).filter(Boolean)
-          : data;
-
-        const result = stats(ids);
-
-        console.log(JSON.stringify(result, null, 2));
-      }),
-    );
-}
+export const statsCommand: Command = {
+  name: "stats",
+  description: "Get statistics from IDs",
+  argument: FILE_ARGUMENT,
+  options: [KEY_OPTION],
+  run([file], { key }) {
+    const data = readJsonArray(file);
+    const ids = key ? data.map((item: any) => item?.[key]).filter(Boolean) : data;
+    printJson(stats(ids));
+  },
+};

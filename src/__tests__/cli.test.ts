@@ -1,9 +1,11 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { spawnSync } from "child_process";
 import fs from "fs";
+import os from "os";
 import path from "path";
 import { build } from "tsup";
 import { generateId } from "../core";
+import { isFemale, isMale } from "../utils";
 
 // Builds the CLI with the real tsup.config.ts and runs it as a child process,
 // so exit codes, streams and build-time values are the ones users get.
@@ -27,10 +29,8 @@ function run(args: string[], env: Record<string, string> = {}) {
 }
 
 beforeAll(async () => {
-  // Inside the repo so the bundle can resolve "commander".
-  const base = path.join(root, "node_modules/.tmp");
-  fs.mkdirSync(base, { recursive: true });
-  tmp = fs.mkdtempSync(path.join(base, "cli-test-"));
+  // Outside the repo, so the CLI cannot find any package in node_modules.
+  tmp = fs.mkdtempSync(path.join(os.tmpdir(), "egypt-natid-cli-"));
   await build({
     config: path.join(root, "tsup.config.ts"),
     outDir: path.join(tmp, "dist"),
@@ -49,17 +49,93 @@ describe("built entries", () => {
 
   it("only the zod entry imports zod", () => {
     for (const file of ["zod.js", "zod.mjs"]) expect(read(file)).toMatch(importsZod);
-    for (const file of ["index.js", "index.mjs", "cli/cli.js", "cli/cli.mjs"]) {
+    for (const file of ["index.js", "index.mjs", "cli/cli.js"]) {
       expect(read(file)).not.toMatch(importsZod);
     }
   });
 });
 
 describe("CLI --version", () => {
-  it("prints the package.json version", () => {
+  it.each([[["--version"]], [["-V"]], [["validate", "--version"]]])("%j prints the package.json version", (args) => {
     const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf-8"));
-    expect(run(["--version"]).stdout.trim()).toBe(pkg.version);
+    expect(run(args)).toMatchObject({ status: 0, stdout: `${pkg.version}\n` });
   });
+});
+
+describe("CLI help", () => {
+  const COMMANDS = ["analyze", "filter", "stats", "generate", "validate"];
+
+  it.each([["--help"], ["-h"], ["help"]])("%s lists every command", (arg) => {
+    const { status, stdout, stderr } = run([arg]);
+    expect({ status, stderr }).toEqual({ status: 0, stderr: "" });
+    expect(stdout).toMatch(/^Usage: egypt-natid /);
+    for (const command of COMMANDS) expect(stdout).toMatch(new RegExp(`^  ${command}\\b`, "m"));
+  });
+
+  it.each(COMMANDS)("%s --help, -h and help <command> print the same text", (command) => {
+    const { status, stdout } = run([command, "--help"]);
+    expect(status).toBe(0);
+    expect(stdout).toMatch(new RegExp(`^Usage: egypt-natid ${command} `));
+    expect(stdout).not.toMatch(/egyid/);
+    expect(run([command, "-h"]).stdout).toBe(stdout);
+    expect(run(["help", command]).stdout).toBe(stdout);
+  });
+
+  it("without arguments prints the help to stderr and exits with 1", () => {
+    const { status, stdout, stderr } = run([]);
+    expect({ status, stdout }).toEqual({ status: 1, stdout: "" });
+    expect(stderr).toMatch(/^Usage: egypt-natid /);
+  });
+});
+
+describe("CLI usage errors", () => {
+  it.each<[string[], RegExp]>([
+    [["nope"], /unknown command 'nope'/],
+    [["help", "nope"], /unknown command 'nope'/],
+    [["--nope"], /unknown option '--nope'/],
+    [["validate"], /missing required argument/],
+    [["analyze"], /missing required argument/],
+    [["filter"], /missing required argument/],
+    [["stats"], /missing required argument/],
+    [["validate", ADULT, "extra"], /too many arguments/],
+    [["generate", "extra"], /too many arguments/],
+    [["validate", ADULT, "--bad"], /unknown option '--bad'/],
+    [["validate", ADULT, "--constructor"], /unknown option '--constructor'/],
+    [["validate", ADULT, "-x"], /unknown option '-x'/],
+    [["generate", "-y"], /option '-y, --year <number>' argument missing/],
+    [["generate", "--male=1"], /option '--male' does not take a value/],
+  ])("%j", (args, message) => {
+    const { status, stdout, stderr } = run(args);
+    expect({ status, stdout }).toEqual({ status: 1, stdout: "" });
+    expect(stderr).toMatch(message);
+    expect(stderr).not.toMatch(/^\s+at /m);
+  });
+});
+
+describe("CLI generate options", () => {
+  const generated = (...args: string[]) => run(["generate", ...args]).stdout.match(/\d{14}/)?.[0];
+
+  it.each([
+    [["-y", "1990", "-m", "2", "-d", "3", "-g", "1"]],
+    [["-y1990", "-m2", "-d3", "-g1"]],
+    [["--year", "1990", "--month", "2", "--day", "3", "--gov", "1"]],
+    [["--year=1990", "--month=2", "--day=3", "--gov=1"]],
+  ])("%j", (args) => {
+    expect(generated(...args)).toMatch(/^290020301/);
+  });
+
+  it("--male and --female", () => {
+    expect(isMale(generated("--male")!)).toBe(true);
+    expect(isFemale(generated("--female")!)).toBe(true);
+  });
+});
+
+describe("CLI validate and analyze", () => {
+  it("validate keeps its output and exit codes", () => {
+    expect(run(["validate", ADULT])).toMatchObject({ status: 0, stdout: `✅ Valid National ID: ${ADULT}\n`, stderr: "" });
+    expect(run(["validate", "123"])).toMatchObject({ status: 1, stdout: "", stderr: "❌ Invalid National ID: 123\n" });
+  });
+
 });
 
 describe("CLI filter --adult", () => {

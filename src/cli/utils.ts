@@ -1,4 +1,13 @@
 import fs from "fs";
+import { CommandOption } from "./command";
+
+export const FILE_ARGUMENT = { name: "file", description: "Path to JSON file" };
+
+export const KEY_OPTION: CommandOption = {
+  name: "key",
+  value: "key",
+  description: "Key containing national ID",
+};
 
 export function readJsonArray(file: string): any[] {
   const data = JSON.parse(fs.readFileSync(file, "utf-8"));
@@ -10,12 +19,6 @@ export function readJsonArray(file: string): any[] {
   return data;
 }
 
-/** Runs a command action; on error prints the message to stderr and exits with code 1. */
-export function runAction(action: () => void, errorPrefix = "Error:"): void {
-  try {
-    action();
-  } catch (err: any) {
-    console.error(errorPrefix, err.message);
-    process.exitCode = 1;
-  }
+export function printJson(value: unknown): void {
+  console.log(JSON.stringify(value, null, 2));
 }

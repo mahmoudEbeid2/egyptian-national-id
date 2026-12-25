@@ -1,6 +1,6 @@
-import { Command } from "commander";
 import { filter } from "../../engine";
-import { readJsonArray, runAction } from "../utils";
+import { Command } from "../command";
+import { FILE_ARGUMENT, KEY_OPTION, printJson, readJsonArray } from "../utils";
 
 function parseAdult(value?: string): boolean | undefined {
   if (value === undefined) return undefined;
@@ -9,21 +9,15 @@ function parseAdult(value?: string): boolean | undefined {
   throw new Error(`--adult must be "true" or "false", received "${value}"`);
 }
 
-export function filterCommand(program: Command) {
-  program
-    .command("filter")
-    .argument("<file>", "Path to JSON file")
-    .option("--key <key>", "Key containing national ID")
-    .option("--adult <value>", "Filter adults (true/false)")
-    .description("Filter national IDs from file")
-    .action((file, options) =>
-      runAction(() => {
-        const result = filter(readJsonArray(file), {
-          key: options.key,
-          isAdult: parseAdult(options.adult),
-        });
-
-        console.log(JSON.stringify(result, null, 2));
-      }),
-    );
-}
+export const filterCommand: Command = {
+  name: "filter",
+  description: "Filter national IDs from file",
+  argument: FILE_ARGUMENT,
+  options: [
+    KEY_OPTION,
+    { name: "adult", value: "value", description: "Filter adults (true/false)" },
+  ],
+  run([file], options) {
+    printJson(filter(readJsonArray(file), { key: options.key as any, isAdult: parseAdult(options.adult) }));
+  },
+};
