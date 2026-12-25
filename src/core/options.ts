@@ -15,6 +15,10 @@ export interface ValidateOptions {
   checksum?: boolean;
   /**
    * The date treated as "today" for the age and the future-date check.
+   *
+   * It is read in local time. `new Date("2018-05-20")` is midnight in UTC, which
+   * is still the previous day in the Americas. Use `new Date(2018, 4, 20)` for
+   * a calendar day (months start at 0).
    * @defaultValue the current date
    */
   referenceDate?: Date;

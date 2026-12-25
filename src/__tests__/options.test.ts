@@ -36,6 +36,14 @@ describe("referenceDate option", () => {
     expect(validate(ID, { referenceDate: new Date(1899, 11, 31) })).toBe(false);
   });
 
+  it("is read in local time", () => {
+    const birthday = (referenceDate: Date) => parse(ID, { referenceDate }).age;
+    expect(birthday(new Date(1918, 0, 1))).toBe(18);
+    // Midnight UTC is still December 31 west of Greenwich.
+    const isWest = new Date("1918-01-01").getDate() === 31;
+    expect(birthday(new Date("1918-01-01"))).toBe(isWest ? 17 : 18);
+  });
+
   it("rejects an invalid date instead of ignoring it", () => {
     const options = { referenceDate: new Date("nope") };
     expect(() => validate(ID, options)).toThrow(RangeError);
