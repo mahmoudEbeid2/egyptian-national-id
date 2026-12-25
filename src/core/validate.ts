@@ -1,8 +1,9 @@
 import { GOVERNORATES } from "../data";
 import { computeCheckDigit } from "./checksum";
+import { normalizeId } from "./normalize";
 
 export function validate(nationalId: string | number): boolean {
-  const idStr = String(nationalId);
+  const idStr = normalizeId(nationalId);
   if (!/^\d{14}$/.test(idStr)) {
     return false;
   }

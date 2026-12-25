@@ -1,17 +1,14 @@
-const ARABIC_NUMERALS = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+import { toWesternDigits } from "./normalize";
 
+/**
+ * Converts Arabic-Indic (٠-٩) and Persian (۰-۹) digits to Western digits and
+ * removes every other character. It does not validate the result.
+ *
+ * @example
+ * sanitize(" 200010-101000١٤ "); // "20001010100014"
+ */
 export function sanitize(nationalId: string | number): string {
   if (nationalId === null || nationalId === undefined) return "";
-  
-  let str = String(nationalId);
-  
-  
-  str = str.replace(/[٠-٩]/g, (match) => {
-    return String(ARABIC_NUMERALS.indexOf(match));
-  });
 
-  
-  str = str.replace(/\D/g, "");
-
-  return str;
+  return toWesternDigits(String(nationalId)).replace(/\D/g, "");
 }

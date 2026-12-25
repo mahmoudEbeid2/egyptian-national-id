@@ -3,10 +3,11 @@ import { extractBirthDate } from "./extractBirthDate";
 import { extractGender } from "./extractGender";
 import { extractGovernorate } from "./extractGovernorate";
 import { calculateAge } from "./calculateAge";
+import { normalizeId } from "./normalize";
 import { NationalIdAnalysis } from "../domain";
 
 export function parse(nationalId: string | number): NationalIdAnalysis {
-  const idStr = String(nationalId);
+  const idStr = normalizeId(nationalId);
   if (!validate(idStr)) {
     throw new Error("Invalid National ID format");
   }
