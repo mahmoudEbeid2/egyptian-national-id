@@ -8,6 +8,7 @@ import { ValidateOptions } from "./options";
 
 function analyze(nationalId: string, birthDate: Date, referenceDate: Date): NationalIdAnalysis {
   const governorate = extractGovernorate(nationalId);
+  const gender = extractGender(nationalId);
   const age = calculateAge(birthDate, referenceDate);
   const century = nationalId[0] === "2" ? "19" : "20";
 
@@ -20,7 +21,8 @@ function analyze(nationalId: string, birthDate: Date, referenceDate: Date): Nati
     birthMonth: birthDate.getMonth() + 1,
     birthDay: birthDate.getDate(),
     age,
-    gender: extractGender(nationalId),
+    gender,
+    genderAr: gender === "Male" ? "ذكر" : "أنثى",
     governorate,
     region: governorate?.region ?? "Foreign",
     insideEgypt: governorate?.code !== 88,

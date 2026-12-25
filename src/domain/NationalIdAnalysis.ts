@@ -13,6 +13,8 @@ export interface NationalIdAnalysis {
   birthDay: number;
   age: number;
   gender: Gender;
+  /** Gender in Arabic. */
+  genderAr: "ذكر" | "أنثى";
   governorate: Governorate | null;
   region: EconomicRegion;
   insideEgypt: boolean;
