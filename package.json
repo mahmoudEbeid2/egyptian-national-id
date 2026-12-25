@@ -37,6 +37,7 @@
     "dist"
   ],
   "bin": {
+    "egypt-natid": "dist/cli/cli.js",
     "egyid": "dist/cli/cli.js"
   },
   "scripts": {
