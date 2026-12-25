@@ -15,25 +15,31 @@ Built with scalability, extreme edge-case handling, and Developer Experience (DX
 ## ✨ Why Choose This Core?
 
 - ⚡ **Extreme Performance**: Highly optimized algorithms capable of processing and validating 100,000+ IDs in milliseconds.
-- 🛡️ **Strict Structural Validation**: Goes far beyond regex. It performs deep mathematical validations including string length constraints, positive integer verification, absolute date-of-birth existence, rigorous century logics, and finalizes with the sophisticated **Modulo 11 Checksum Algorithm**. This ensures the ID is structurally valid according to the publicly known Egyptian National ID format and mathematical rules.
+- 🛡️ **Strict Structural Validation**: Goes far beyond regex. It checks the length, the century digit, that the date of birth exists and is not in the future, the governorate code, and the check digit using a **modulo 11 rule** (see [About the check digit](#about-the-check-digit)).
 - 🎛️ **Advanced Recursive Filtering**: Instantly sift through thousands of users! Search, map, and filter massive Arrays or Objects by age, exact birth dates, governorates, regions, or gender using our blazing fast case-insensitive filter engine.
 - 🚀 **100% Type-Safe (TypeScript)**: Built from the ground up in strict TypeScript to provide beautiful exact autocomplete, extensive types (`Governorate`, `NationalIdAnalysis`), and absolute peace of mind.
-- 🛠️ **All-in-One Toolkit**: Stop relying on 10 different snippets! Enjoy built-in Parsers, Generators (for your E2E tests), Bulk Statistical Analyzers, flexible Data Extractors, and even a global CLI Interface!
+- 🛠️ **All-in-One Toolkit**: Stop relying on 10 different snippets! Enjoy built-in Parsers, Generators (for your E2E tests), Bulk Statistical Analyzers, flexible Data Extractors, and even a CLI!
 - 🎨 **Drop-in Form Schemas**: Ship faster! We expose ready-to-use Regex patterns and structured error maps that seamlessly plug directly into `zod`, `yup`, or `React Hook Form`.
 
 ---
 
 ## 🆚 Why Not Just Use Regex?
 
-If you rely solely on Regular Expressions to validate Egyptian National IDs, you are leaving your database vulnerable to fake, yet structurally plausible numbers. 
+If you rely solely on Regular Expressions to validate Egyptian National IDs, you will accept many mistyped or malformed numbers. 
 
 **Regex CANNOT:**
-❌ Verify the **Modulo 11 Checksum** (The mathematical secret that proves the ID digits are coherent).
+❌ Verify the **check digit** (a modulo 11 rule that catches most typing mistakes).
 ❌ Validate that the **Date of Birth actually exists** (e.g., preventing February 30th).
 ❌ Accurately calculate the user's **Age** or extract demographic data.
 ❌ Perform **Bulk Filtering** or **Statistical Aggregation**.
 
 `egypt-natid` is not a simple regex utility; it is a full **Data-Processing Framework** built specifically for the Egyptian National ID.
+
+---
+
+### About the check digit
+
+The algorithm behind the 14th digit is **not officially published**. This package uses a modulo 11 rule. Passing it means the number is consistent with that rule. It does not prove that the ID is real or was ever issued, and a genuine ID that does not follow the rule would be rejected.
 
 ---
 
@@ -65,48 +71,49 @@ pnpm add egypt-natid
 ## 1. Basic Usage (Parsing & Validating)
 
 ### 🧐 Validating an ID
-Need to know if an ID is structurally valid and passes mathematical rules?
+Need to know if an ID is structurally valid and has a consistent check digit?
 
 ```javascript
 import { validate } from "egypt-natid";
 
-const isValid = validate("30201011234557");
-console.log(isValid); // false (Invalid check digit!)
+const isValid = validate("20001010100014");
+console.log(isValid); // true
 
-const isValid2 = validate("29912010112341");
-console.log(isValid2); // true
+const isValid2 = validate("20001010100015");
+console.log(isValid2); // false (Invalid check digit!)
 ```
 
-### � Sanitizing IDs
+### 🧹 Sanitizing IDs
 If your users input IDs containing spaces, dashes, or Arabic numerals (٠-٩), you can effortlessly clean the string before processing.
 
 ```javascript
 import { sanitize } from "egypt-natid";
 
-const dirtyId = " 301050-501755٩٧ ";
+const dirtyId = " 200010-101000١٤ ";
 const cleanId = sanitize(dirtyId);
 
-console.log(cleanId); // "30105050175597"
+console.log(cleanId); // "20001010100014"
 ```
 
-### �🧠 Parsing an ID
-Extract all demographic information hidden inside the National ID securely.
+### 🧠 Parsing an ID
+Extract all demographic information encoded in the National ID. All sample IDs in this README are synthetic (born 1900-01-01).
 
 ```javascript
 import { parse } from "egypt-natid";
 
-const data = parse("30105050175597"); 
+const data = parse("20001010100014"); 
 /* 
 Returns:
 {
-  nationalId: "30105050175597",
-  birthDate: 2001-05-05T00:00:00.000Z, // Date Object
-  birthYear: 2001,
-  birthMonth: 5,
-  birthDay: 5,
-  age: 24, // Dynamically calculated based on the current year
+  nationalId: "20001010100014",
+  birthDate: Date, // Local midnight (JSON.stringify may shift the day, use birthDateISO instead)
+  birthDateISO: "1900-01-01", // Timezone-independent
+  birthYear: 1900,
+  birthMonth: 1,
+  birthDay: 1,
+  age: 126, // Calculated from today's date (126 during 2026)
   gender: "Male",
-  governorate: { code: 1, name: "Cairo", nameAr: "القاهرة", region: "Cairo" },
+  governorate: { code: 1, nameEn: "Cairo", nameAr: "القاهرة", region: "Cairo" },
   region: "Cairo",
   insideEgypt: true,
   isAdult: true // >= 18
@@ -127,16 +134,18 @@ The `filter` function is incredibly flexible and case-insensitive. You can pass 
 ```javascript
 import { filter } from "egypt-natid";
 
-const staffIds = ["30105050175597", "29912010112341", "invalid_id_here"];
+const staffIds = ["20001010100014", "20001010200001", "invalid_id_here"];
 
 // Get only Males
 const males = filter(staffIds, { gender: "male" }); // Case-insensitive!
+console.log(males); // ["20001010100014"]
 
 // Get adults (18+) from Alexandria
 const alexAdults = filter(staffIds, { 
     region: "alexandria", 
     ageFrom: 18 
 });
+console.log(alexAdults); // ["20001010200001"]
 ```
 
 ### 🎛️ Available Filter Properties
@@ -162,9 +171,11 @@ You can mix and match any of these properties inside your filter object!
 **Filtering Arrays of Objects?** No problem. Just specify the `key` holding the ID!
 
 ```javascript
+import { filter } from "egypt-natid";
+
 const database = [
-  { id: 1, fullname: "Ahmed", nid: "30105050175597" },
-  { id: 2, fullname: "Mona", nid: "29912010112341" }
+  { id: 1, fullname: "Ahmed", nid: "20001010100014" },
+  { id: 2, fullname: "Mona", nid: "20001010200001" }
 ];
 
 const menOfCairo = filter(database, { 
@@ -173,7 +184,7 @@ const menOfCairo = filter(database, {
     region: "cairo" 
 });
 
-console.log(menOfCairo); // Returns the full Objects! [{ id: 1, fullname: "Ahmed", nid: "..." }]
+console.log(menOfCairo); // Returns the full Objects! [{ id: 1, fullname: "Ahmed", nid: "20001010100014" }]
 ```
 
 ### 🗺️ Mapping with Analysis
@@ -186,13 +197,30 @@ import { mapWithAnalysis } from "egypt-natid";
 const enrichedData = mapWithAnalysis(database, "nid");
 /* 
 Returns a combined Object array:
-[{
-    id: 1, 
-    fullname: "Ahmed", 
-    nid: "30105050175597",
-    analysis: { age: 24, gender: "Male", governorate: {...} } // The newly attached parse!
-}]
+[
+  {
+    id: 1,
+    fullname: "Ahmed",
+    nid: "20001010100014",
+    analysis: { age: 126, gender: "Male", governorate: {...}, ... } // The full parse() result
+  },
+  {
+    id: 2,
+    fullname: "Mona",
+    nid: "20001010200001",
+    analysis: { age: 126, gender: "Female", governorate: {...}, ... }
+  }
+]
 */
+```
+
+An array of plain IDs works too. Each valid item becomes `{ nationalId, analysis }`:
+
+```javascript
+import { mapWithAnalysis } from "egypt-natid";
+
+mapWithAnalysis(["20001010100014"]);
+// [{ nationalId: "20001010100014", analysis: { ... } }]
 ```
 
 ### 📊 Bulk Statistics
@@ -209,10 +237,14 @@ Returns:
   adults: 2,
   males: 1,
   females: 1,
-  averageAge: 24.5,
-  governoratesDistribution: { "Cairo": 1, "Alexandria": 1 },
   insideEgypt: 2,
-  outsideEgypt: 0
+  outsideEgypt: 0,
+  averageAge: 126,
+  governoratesDistribution: { Cairo: 1, Alexandria: 1 },
+  minAge: 126,
+  maxAge: 126,
+  minYear: 1900,
+  maxYear: 1900
 }
 */
 ```
@@ -233,19 +265,21 @@ import {
     isFromRegion 
 } from "egypt-natid";
 
-const id = "30105050175597";
+const id = "20001010100014";
 
 isMale(id); // true
+isFemale(id); // false
 isAdult(id); // true
 isInsideEgypt(id); // true
-isFromRegion(id, "Cairo"); // true
+isFromGovernorate(id, 1); // true
+isFromRegion(id, "cairo"); // true (Case-insensitive)
 ```
 
 ---
 
 ## 4. Generating Dummy IDs (For Testing)
 
-If you are unit testing your application, you can programmatically generate 100% mathematically valid National IDs!
+If you are unit testing your application, you can programmatically generate National IDs that pass `validate()`.
 
 > ⚠️ **Disclaimer:** Generated IDs are for testing purposes only and do not correspond to real individuals.
 
@@ -260,12 +294,14 @@ const specificId = generateId({
     governorateCode: 2 // Alexandria
 });
 
-console.log(specificId); // 299XXXX02XXXXX (Valid modulo 11 Checksum)
+console.log(specificId); // 299XXXX02XXXXX (passes validate())
 ```
+
+Generated birth dates are never in the future. Invalid options (month 13, February 30th, an unknown governorate, a year outside 1900 to today) throw a `RangeError`.
 
 > ⚖️ **Legal Notice**
 > 
-> This library validates and parses Egyptian National IDs based solely on publicly known structural rules and mathematical algorithms. It does **NOT** verify identities against any governmental authority or official database. The authors are **not** affiliated with any Egyptian government entity.
+> This library validates and parses Egyptian National IDs based on their structure and a modulo 11 check digit rule that is not officially published. It does **NOT** verify identities against any governmental authority or official database. The authors are **not** affiliated with any Egyptian government entity.
 
 ---
 
@@ -277,7 +313,7 @@ Building a React, Vue, or Angular Frontend? We expose the strict validation tool
 import { NationalIdRegex, NationalIdSchemaMap } from "egypt-natid";
 
 // 1. Raw Regex Usage
-const isValid = NationalIdRegex.test("30105050175597");
+const isValid = NationalIdRegex.test("20001010100014"); // true (format only, does not check the check digit)
 
 // 2. Drop it in Zod!
 import { z } from "zod";
@@ -290,26 +326,37 @@ const schema = z.string().regex(NationalIdSchemaMap.pattern, {
 
 ## 6. CLI Capabilities
 
-Did you know this package comes with a CLI tool?
-
-If you install this toolkit globally (`npm install -g egyptian-national-id`), or run it via `npx`, you can use it right in your terminal!
+Run the CLI with `npx egypt-natid`:
 
 ```bash
-# Validate an ID
-npx egyid validate 30105050175597
+# Validate an ID (exits with code 1 if it is invalid)
+npx egypt-natid validate 20001010100014
 
-# Analyze an ID directly in your terminal
-npx egyid analyze 30105050175597
+# Analyze an ID
+npx egypt-natid analyze 20001010100014
 
-# Generate a mock ID for testing
-npx egyid generate --female --year 1995 --gov 1
-
-# Filter through multiple IDs in your console
-npx egyid filter 30105050175597 29912010112341 --gender male --region cairo
-
-# Get instant analytics on a dataset of IDs
-npx egyid stats 30105050175597 29912010112341
+# Generate a mock ID for testing (--year, --month, --day, --gov, --male, --female)
+npx egypt-natid generate --female --year 1995 --gov 1
 ```
+
+`filter` and `stats` read a JSON file that contains an array of IDs or objects. Given `people.json`:
+
+```json
+[
+  { "id": 1, "fullname": "Ahmed", "nid": "20001010100014" },
+  { "id": 2, "fullname": "Mona", "nid": "20001010200001" }
+]
+```
+
+```bash
+# Keep adults only (use --adult false for minors, omit it for everyone)
+npx egypt-natid filter people.json --key nid --adult true
+
+# Get statistics
+npx egypt-natid stats people.json --key nid
+```
+
+Omit `--key` when the file is a plain array of IDs. Errors go to stderr with exit code 1.
 
 ---
 
