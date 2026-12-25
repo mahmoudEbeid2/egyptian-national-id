@@ -43,6 +43,18 @@ afterAll(() => {
   if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
 });
 
+describe("built entries", () => {
+  const read = (file: string) => fs.readFileSync(path.join(tmp, "dist", file), "utf-8");
+  const importsZod = /(?:from|require\(|import\(?)\s*["']zod/;
+
+  it("only the zod entry imports zod", () => {
+    for (const file of ["zod.js", "zod.mjs"]) expect(read(file)).toMatch(importsZod);
+    for (const file of ["index.js", "index.mjs", "cli/cli.js", "cli/cli.mjs"]) {
+      expect(read(file)).not.toMatch(importsZod);
+    }
+  });
+});
+
 describe("CLI --version", () => {
   it("prints the package.json version", () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf-8"));
