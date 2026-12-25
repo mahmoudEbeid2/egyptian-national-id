@@ -1,4 +1,5 @@
 import { GOVERNORATES } from "../data";
+import { computeCheckDigit } from "./checksum";
 
 export function validate(nationalId: string | number): boolean {
   const idStr = String(nationalId);
@@ -43,17 +44,7 @@ export function validate(nationalId: string | number): boolean {
   }
 
   
-  const checkDigit = Number(idStr[13]);
-  const multipliers = [2, 7, 6, 5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
-  let sum = 0;
-  for (let i = 0; i < 13; i++) {
-    sum += Number(idStr[i]) * multipliers[i];
-  }
-  
-  const remainder = sum % 11;
-  const expectedCheckDigit = Math.abs(11 - remainder) % 10;
-  
-  if (checkDigit !== expectedCheckDigit) {
+  if (Number(idStr[13]) !== computeCheckDigit(idStr)) {
     return false;
   }
 
