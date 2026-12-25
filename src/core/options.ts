@@ -7,9 +7,13 @@ export const DEFAULT_CHECKSUM = true;
 /** Options shared by every function that validates an ID. */
 export interface ValidateOptions {
   /**
-   * Verify the check digit (14th digit). The algorithm is not officially
-   * published, so set this to `false` to accept IDs that do not follow the
-   * modulo 11 rule.
+   * Verify the check digit (14th digit) with the modulo 11 rule.
+   *
+   * The rule is not officially published, and public implementations disagree
+   * when the remainder is 0 (about 9% of IDs): some expect 1 and others 0. Both
+   * are accepted here, but a genuine ID could still break the rule. When
+   * rejecting one is costly, set this to `false`, or use `validateDetailed()`
+   * and treat `INVALID_CHECKSUM` as a warning.
    * @defaultValue `true`
    */
   checksum?: boolean;

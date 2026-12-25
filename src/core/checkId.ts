@@ -1,6 +1,6 @@
 import { getGovernorate } from "../data";
 import { NationalIdErrorCode } from "../domain";
-import { computeCheckDigit } from "./checksum";
+import { hasValidCheckDigit } from "./checksum";
 import { toBirthDate } from "./extractBirthDate";
 import { normalizeId } from "./normalize";
 import { ValidateOptions, resolveOptions } from "./options";
@@ -26,9 +26,7 @@ export function checkId(input: string | number, options?: ValidateOptions): Chec
 
   if (!getGovernorate(nationalId.slice(7, 9))) return fail("INVALID_GOVERNORATE");
 
-  if (checksum && Number(nationalId[13]) !== computeCheckDigit(nationalId)) {
-    return fail("INVALID_CHECKSUM");
-  }
+  if (checksum && !hasValidCheckDigit(nationalId)) return fail("INVALID_CHECKSUM");
 
   return { ok: true, nationalId, birthDate, referenceDate };
 }

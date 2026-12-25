@@ -10,7 +10,9 @@ import { NationalIdAnalysis } from "./NationalIdAnalysis";
  * - `INVALID_DATE`: the birth date does not exist.
  * - `FUTURE_DATE`: the birth date is after the reference date.
  * - `INVALID_GOVERNORATE`: the governorate code is unknown.
- * - `INVALID_CHECKSUM`: the check digit does not follow the modulo 11 rule.
+ * - `INVALID_CHECKSUM`: the check digit does not follow the modulo 11 rule. The
+ *   rule is not official, so treat this code as a warning when rejecting a
+ *   genuine ID is costly.
  */
 export type NationalIdErrorCode =
   | "NON_NUMERIC"
