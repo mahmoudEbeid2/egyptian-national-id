@@ -14,7 +14,7 @@ export interface Command {
   name: string;
   description: string;
   /** Positional arguments. Without it the command takes none. */
-  argument?: { name: string; description: string };
+  argument?: { name: string; description: string; variadic?: boolean };
   options: CommandOption[];
   errorPrefix?: string;
   run(args: string[], options: OptionValues): void;
@@ -40,7 +40,7 @@ export function formatSection(title: string, rows: [string, string][]): string {
 
 function formatArgument({ argument }: Command): string {
   if (!argument) return "";
-  return ` <${argument.name}>`;
+  return ` <${argument.name}${argument.variadic ? "..." : ""}>`;
 }
 
 export function commandHelp(command: Command): string {
@@ -96,7 +96,7 @@ export function parseCommand(command: Command, argv: string[]): ParsedCommand {
   if (argument && positionals.length === 0) {
     throw new UsageError(`missing required argument '${argument.name}'`);
   }
-  if (positionals.length > (argument ? 1 : 0)) {
+  if (!argument?.variadic && positionals.length > (argument ? 1 : 0)) {
     throw new UsageError(
       `too many arguments for '${command.name}'. Expected ${argument ? 1 : 0} but got ${positionals.length}.`,
     );

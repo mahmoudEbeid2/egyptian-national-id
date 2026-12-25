@@ -131,11 +131,87 @@ describe("CLI generate options", () => {
 });
 
 describe("CLI validate and analyze", () => {
+  const BAD_CHECKSUM = "20001010100007";
+
   it("validate keeps its output and exit codes", () => {
     expect(run(["validate", ADULT])).toMatchObject({ status: 0, stdout: `✅ Valid National ID: ${ADULT}\n`, stderr: "" });
     expect(run(["validate", "123"])).toMatchObject({ status: 1, stdout: "", stderr: "❌ Invalid National ID: 123\n" });
   });
 
+  it("validate --json prints the validateDetailed() result", () => {
+    const valid = run(["validate", ADULT, "--json"]);
+    expect(valid.status).toBe(0);
+    expect(JSON.parse(valid.stdout)).toMatchObject({ valid: true, data: { nationalId: ADULT } });
+
+    const invalid = run(["validate", "--json", BAD_CHECKSUM]);
+    expect(invalid).toMatchObject({ status: 1, stderr: "" });
+    expect(JSON.parse(invalid.stdout)).toMatchObject({ valid: false, code: "INVALID_CHECKSUM" });
+    expect(invalid.stdout).not.toContain(BAD_CHECKSUM);
+  });
+
+  it("--no-checksum skips the check digit", () => {
+    for (const command of ["validate", "analyze"]) {
+      expect(run([command, BAD_CHECKSUM]).status).toBe(1);
+      expect(run([command, BAD_CHECKSUM, "--no-checksum"]).status).toBe(0);
+      expect(run([command, "123", "--no-checksum"]).status).toBe(1);
+    }
+  });
+});
+
+describe("CLI filter and stats input", () => {
+  const FEMALE_GIZA = generateId({ birthYear: 1990, governorateCode: 21, gender: "Female" });
+  const MALE_SOHAG = generateId({ birthYear: 1960, governorateCode: 26, gender: "Male" });
+  const IDS = [FEMALE_GIZA, MALE_SOHAG];
+  const filterIds = (...args: string[]) => JSON.parse(run(["filter", ...IDS, ...args]).stdout);
+
+  it("accept one or more IDs", () => {
+    expect(filterIds()).toEqual(IDS);
+    expect(JSON.parse(run(["filter", FEMALE_GIZA]).stdout)).toEqual([FEMALE_GIZA]);
+    expect(JSON.parse(run(["stats", ...IDS]).stdout)).toMatchObject({ total: 2, males: 1, females: 1 });
+    expect(JSON.parse(run(["stats", " ٢٠٠٠١٠١٠١٠٠٠٠٦ "]).stdout)).toMatchObject({ total: 1 });
+  });
+
+  it("still accept a file with --key", () => {
+    const file = write("people.json", [{ nid: FEMALE_GIZA }, { nid: MALE_SOHAG }, {}]);
+    expect(JSON.parse(run(["filter", file, "--key", "nid", "--gender", "male"]).stdout)).toEqual([{ nid: MALE_SOHAG }]);
+    expect(JSON.parse(run(["stats", file, "--key", "nid"]).stdout).total).toBe(2);
+  });
+
+  it("read a file whose name is all digits", () => {
+    const { stdout } = spawnSync(process.execPath, [path.join(tmp, "dist/cli/cli.js"), "filter", "123"], {
+      encoding: "utf-8",
+      cwd: path.dirname(write("123", IDS)),
+    });
+    expect(JSON.parse(stdout)).toEqual(IDS);
+  });
+
+  it.each([
+    [["--gender", "female"], [FEMALE_GIZA]],
+    [["--gender", "Male"], [MALE_SOHAG]],
+    [["--region", "cairo"], [FEMALE_GIZA]],
+    [["--region", "UpperEgyptSouth"], [MALE_SOHAG]],
+    [["--gov", "21"], [FEMALE_GIZA]],
+    [["--age-from", "50"], [MALE_SOHAG]],
+    [["--age-to", "50"], [FEMALE_GIZA]],
+    [["--age-from", "20", "--age-to", "50", "--gender", "male"], []],
+  ])("filter %j", (args, expected) => {
+    expect(filterIds(...args)).toEqual(expected);
+  });
+
+  it.each<[string[], RegExp]>([
+    [["filter", ...IDS, "--gender", "x"], /--gender/],
+    [["filter", ...IDS, "--region", "x"], /--region.*UpperEgyptSouth/],
+    [["filter", ...IDS, "--gov", "99"], /--gov/],
+    [["filter", ...IDS, "--age-from", "x"], /--age-from/],
+    [["filter", ...IDS, "--age-to", "-1"], /--age-to/],
+    [["filter", ...IDS, "--key", "nid"], /--key/],
+    [["filter", "a.json", "b.json"], /one JSON file or one or more IDs/],
+    [["stats", ADULT, "a.json"], /one JSON file or one or more IDs/],
+  ])("%j fails", (args, message) => {
+    const { status, stdout, stderr } = run(args);
+    expect({ status, stdout }).toEqual({ status: 1, stdout: "" });
+    expect(stderr).toMatch(message);
+  });
 });
 
 describe("CLI filter --adult", () => {
