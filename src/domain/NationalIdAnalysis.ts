@@ -4,7 +4,10 @@ import { EconomicRegion } from "./Region";
 
 export interface NationalIdAnalysis {
   nationalId: string;
+  /** Local midnight. Use `birthDateISO` when serializing. */
   birthDate: Date;
+  /** Birth date as "YYYY-MM-DD", independent of the timezone. */
+  birthDateISO: string;
   birthYear: number;
   birthMonth: number;
   birthDay: number;
