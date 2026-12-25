@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { GOVERNORATES, getGovernorate } from "../index";
+import type { Governorate } from "../index";
 import { NationalIdRegex, parse, validate } from "../core";
 import { computeCheckDigit } from "../core/checksum";
 
@@ -20,7 +21,7 @@ function idFor(code: number): string {
 
 describe("getGovernorate()", () => {
   it("returns the entry for every known code", () => {
-    for (const code of CODES) expect(getGovernorate(code)).toBe(GOVERNORATES[code]);
+    for (const code of CODES) expect(getGovernorate(code)).toEqual(GOVERNORATES[code]);
   });
 
   it("accepts a zero-padded string", () => {
@@ -59,5 +60,28 @@ describe("governorate codes", () => {
       region: "UpperEgyptSouth",
       insideEgypt: true,
     });
+  });
+});
+
+describe("the governorate data cannot be changed from outside", () => {
+  it("GOVERNORATES and its entries are frozen", () => {
+    const writable = GOVERNORATES as Record<number, any>;
+    expect(() => { writable[1].nameEn = "X"; }).toThrow(TypeError);
+    expect(() => { writable[5] = writable[1]; }).toThrow(TypeError);
+    expect(() => { delete writable[1]; }).toThrow(TypeError);
+    expect(GOVERNORATES[1].nameEn).toBe("Cairo");
+  });
+
+  it.each<[string, () => Governorate]>([
+    ["getGovernorate()", () => getGovernorate(1)!],
+    ["parse()", () => parse(idFor(1)).governorate!],
+  ])("%s returns a copy that can be edited", (_name, read) => {
+    const governorate = read();
+    governorate.nameEn = "X";
+    expect(governorate.nameEn).toBe("X");
+    expect(read().nameEn).toBe("Cairo");
+    expect(getGovernorate(1)?.nameEn).toBe("Cairo");
+    expect(parse(idFor(1)).governorate?.nameEn).toBe("Cairo");
+    expect(GOVERNORATES[1].nameEn).toBe("Cairo");
   });
 });

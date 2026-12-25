@@ -1,11 +1,17 @@
 import { Governorate } from "../domain/Governorate";
-import { EconomicRegion } from "../domain/Region";
+
+function freezeEntries(map: Record<number, Governorate>): Readonly<Record<number, Readonly<Governorate>>> {
+  Object.values(map).forEach(Object.freeze);
+  return Object.freeze(map);
+}
 
 /**
  * All governorates, keyed by their code in the ID. Code 88 means born abroad.
- * Treat it as read-only: validation uses this same object.
+ * The map and its entries are frozen, because validation uses this same object.
+ * Use `getGovernorate()` to get a copy that can be edited.
  */
-export const GOVERNORATES: Readonly<Record<number, Governorate>> = {
+// PURE lets bundlers drop the map when nothing uses it.
+export const GOVERNORATES = /* @__PURE__ */ freezeEntries({
   
   1: {
     code: 1,
@@ -189,4 +195,4 @@ export const GOVERNORATES: Readonly<Record<number, Governorate>> = {
     nameAr: "خارج مصر",
     region: "Foreign",
   },
-};
+});
