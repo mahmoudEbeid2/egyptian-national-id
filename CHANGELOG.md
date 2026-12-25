@@ -10,13 +10,25 @@
 - `safeParse()` returns the analysis or `null` and never throws.
 - `genderAr` ("ذكر" or "أنثى") in the result of `parse()`.
 - `mask()` hides the serial and check digits for logs and UI.
-- `GOVERNORATES` and `getGovernorate()`.
+- `GOVERNORATES` (frozen) and `getGovernorate()`, which returns a copy.
 - `egypt-natid/zod` with `egyptianNationalId()`, a schema for Zod 3 (3.20 or later) and Zod 4. Zod is an optional peer dependency.
 - Types: `ValidateOptions`, `NationalIdErrorCode` and `NationalIdValidationResult`.
+- The CLI command is now `egypt-natid`. `egyid` still works.
+- CLI `filter` and `stats` accept one or more IDs instead of a JSON file.
+- CLI `filter` options: `--gender`, `--region`, `--gov`, `--age-from` and `--age-to`.
+- CLI `validate --json`, and `--no-checksum` for `validate` and `analyze`.
+
+### Fixed
+
+- Editing the `governorate` object returned by `parse()` changed the result of later calls.
+- TypeScript projects that use ES modules get ES module type declarations.
 
 ### Changed
 
 - `sanitize()` converts Persian digits instead of removing them.
+- The package has no runtime dependencies: the CLI no longer uses `commander`. Some usage error messages have a different text; the exit codes are the same.
+- The package declares Node.js 18 or later and `"sideEffects": false`, so bundlers can drop unused code.
+- The package is smaller: no source maps and a single build of the CLI.
 
 ## 1.1.0 - 2026-12-25
 
