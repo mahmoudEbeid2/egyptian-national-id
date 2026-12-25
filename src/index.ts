@@ -4,6 +4,7 @@ export { generateId } from "./core";
 export { validate } from "./core";
 export type { ValidateOptions } from "./core";
 export { sanitize } from "./core";
+export { mask } from "./core";
 export { NationalIdRegex, NationalIdSchemaMap } from "./core";
 
 export { filter, mapWithAnalysis, stats } from "./engine";

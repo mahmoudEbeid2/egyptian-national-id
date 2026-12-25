@@ -6,3 +6,4 @@ export * from "./generate";
 export * from "./sanitize";
 export type { ValidateOptions } from "./options";
 export * from "./schema";
+export * from "./mask";
