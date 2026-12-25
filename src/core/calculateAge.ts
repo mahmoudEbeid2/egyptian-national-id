@@ -1,5 +1,4 @@
-export function calculateAge(birthDate: Date): number {
-  const today = new Date();
+export function calculateAge(birthDate: Date, today: Date = new Date()): number {
   let age = today.getFullYear() - birthDate.getFullYear();
 
   const m = today.getMonth() - birthDate.getMonth();
