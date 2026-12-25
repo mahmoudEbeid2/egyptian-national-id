@@ -1,5 +1,6 @@
 import { GOVERNORATES } from "../data";
 import { Gender } from "../domain/Gender";
+import { computeCheckDigit } from "./checksum";
 
 export interface GenerateOptions {
   birthYear?: number;
@@ -9,48 +10,102 @@ export interface GenerateOptions {
   gender?: Gender;
 }
 
+const MIN_YEAR = 1900;
+const LEAP_YEAR = 2000;
+
+function pick<T>(items: T[]): T {
+  return items[Math.floor(Math.random() * items.length)];
+}
+
+function range(from: number, to: number): number[] {
+  return Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
+}
+
+function daysInMonth(year: number, month: number): number {
+  return new Date(year, month, 0).getDate();
+}
+
+function assertInteger(name: string, value: number | undefined, min: number, max: number): void {
+  if (value == null) return;
+  if (!Number.isInteger(value) || value < min || value > max) {
+    throw new RangeError(`${name} must be an integer between ${min} and ${max}, received ${value}`);
+  }
+}
+
+/** Picks a random existing, non-future date that honours the given parts. */
+function pickBirthDate(options: GenerateOptions): { year: number; month: number; day: number } {
+  const { birthYear, birthMonth, birthDay } = options;
+  const today = new Date();
+  const currentYear = today.getFullYear();
+  const currentMonth = today.getMonth() + 1;
+
+  assertInteger("birthYear", birthYear, MIN_YEAR, currentYear);
+  assertInteger("birthMonth", birthMonth, 1, 12);
+  assertInteger("birthDay", birthDay, 1, 31);
+
+  if (
+    birthMonth != null &&
+    birthDay != null &&
+    birthDay > daysInMonth(birthYear ?? LEAP_YEAR, birthMonth)
+  ) {
+    const date = [birthYear, birthMonth, birthDay].filter((part) => part != null).join("-");
+    throw new RangeError(`Birth date ${date} does not exist`);
+  }
+
+  let year = birthYear ?? currentYear - 25;
+  if (birthYear == null && birthMonth === 2 && birthDay === 29) {
+    while (daysInMonth(year, 2) < 29) year--;
+  }
+
+  // Last selectable day of a month: 0 once the month is in the future.
+  const lastDay = (month: number): number => {
+    if (year < currentYear || month < currentMonth) return daysInMonth(year, month);
+    return month === currentMonth ? today.getDate() : 0;
+  };
+
+  const months = (birthMonth != null ? [birthMonth] : range(1, 12)).filter(
+    (month) => lastDay(month) >= (birthDay ?? 1),
+  );
+  if (months.length === 0) {
+    throw new RangeError("Birth date must not be in the future");
+  }
+
+  const month = pick(months);
+  return { year, month, day: birthDay ?? pick(range(1, lastDay(month))) };
+}
+
+/**
+ * Generates a random, structurally valid ID for testing.
+ * @throws {RangeError} if an option is invalid or the birth date is in the future.
+ */
 export function generateId(options?: GenerateOptions): string {
-  const d = new Date();
-  const year = options?.birthYear ?? d.getFullYear() - 25; 
-  const month = options?.birthMonth ?? Math.floor(Math.random() * 12) + 1;
-  const day = options?.birthDay ?? Math.floor(Math.random() * 28) + 1;
-  
-  const century = year >= 2000 ? 3 : 2;
-  const yearStr = String(year).slice(-2);
-  const monthStr = String(month).padStart(2, "0");
-  const dayStr = String(day).padStart(2, "0");
+  const { year, month, day } = pickBirthDate(options ?? {});
 
-  const availableGovs = Object.keys(GOVERNORATES).map(Number);
-  const govCode = options?.governorateCode ?? availableGovs[Math.floor(Math.random() * availableGovs.length)];
-  const govStr = String(govCode).padStart(2, "0");
-
-  const randomPart1 = String(Math.floor(Math.random() * 1000)).padStart(3, "0");
-  
-  const isMale = options?.gender?.toLowerCase() === "male";
-  const isFemale = options?.gender?.toLowerCase() === "female";
-  
-  let serialGender;
-  if (isMale) {
-    const maleDigits = [1, 3, 5, 7, 9];
-    serialGender = maleDigits[Math.floor(Math.random() * maleDigits.length)];
-  } else if (isFemale) {
-    const femaleDigits = [0, 2, 4, 6, 8];
-    serialGender = femaleDigits[Math.floor(Math.random() * femaleDigits.length)];
-  } else {
-    serialGender = Math.floor(Math.random() * 10);
+  const governorateCode = options?.governorateCode ?? pick(Object.keys(GOVERNORATES).map(Number));
+  if (!GOVERNORATES[governorateCode]) {
+    throw new RangeError(`governorateCode ${governorateCode} is not a known governorate`);
   }
 
-  const baseId = `${century}${yearStr}${monthStr}${dayStr}${govStr}${randomPart1}${serialGender}`;
-
-  
-  const multipliers = [2, 7, 6, 5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
-  let sum = 0;
-  for (let i = 0; i < 13; i++) {
-    sum += Number(baseId[i]) * multipliers[i];
+  const gender = options?.gender?.toLowerCase();
+  if (gender && gender !== "male" && gender !== "female") {
+    throw new RangeError(`gender must be "Male" or "Female", received "${options?.gender}"`);
   }
-  
-  const remainder = sum % 11;
-  const checkDigit = Math.abs(11 - remainder) % 10;
 
-  return `${baseId}${checkDigit}`;
+  // Odd digits are male, even digits are female.
+  let genderDigit = Math.floor(Math.random() * 10);
+  if (gender === "male") genderDigit = pick([1, 3, 5, 7, 9]);
+  if (gender === "female") genderDigit = pick([0, 2, 4, 6, 8]);
+
+  const pad = (value: number, length: number) => String(value).padStart(length, "0");
+  const base = [
+    year >= 2000 ? 3 : 2,
+    pad(year % 100, 2),
+    pad(month, 2),
+    pad(day, 2),
+    pad(governorateCode, 2),
+    pad(Math.floor(Math.random() * 1000), 3),
+    genderDigit,
+  ].join("");
+
+  return `${base}${computeCheckDigit(base)}`;
 }
