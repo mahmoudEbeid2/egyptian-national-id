@@ -1,7 +1,11 @@
 import { Governorate } from "../domain/Governorate";
 import { EconomicRegion } from "../domain/Region";
 
-export const GOVERNORATES: Record<number, Governorate> = {
+/**
+ * All governorates, keyed by their code in the ID. Code 88 means born abroad.
+ * Treat it as read-only: validation uses this same object.
+ */
+export const GOVERNORATES: Readonly<Record<number, Governorate>> = {
   
   1: {
     code: 1,

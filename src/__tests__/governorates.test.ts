@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { GOVERNORATES } from "../data";
+import { GOVERNORATES, getGovernorate } from "../index";
 import { NationalIdRegex, parse, validate } from "../core";
 import { computeCheckDigit } from "../core/checksum";
 
@@ -17,6 +17,20 @@ function idFor(code: number): string {
   const base = `2000101${String(code).padStart(2, "0")}0000`;
   return `${base}${computeCheckDigit(base)}`;
 }
+
+describe("getGovernorate()", () => {
+  it("returns the entry for every known code", () => {
+    for (const code of CODES) expect(getGovernorate(code)).toBe(GOVERNORATES[code]);
+  });
+
+  it("accepts a zero-padded string", () => {
+    expect(getGovernorate("01")?.nameEn).toBe("Cairo");
+  });
+
+  it.each([0, 5, 99, -1, 1.5, NaN, "", "x", "constructor"])("returns null for %j", (code) => {
+    expect(getGovernorate(code)).toBeNull();
+  });
+});
 
 describe("governorate codes", () => {
   it("map contains exactly the known codes", () => {
