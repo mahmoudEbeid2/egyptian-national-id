@@ -58,8 +58,12 @@
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit",
     "test": "vitest",
+    "test:run": "vitest run",
     "test:tz": "node scripts/test-timezones.mjs",
+    "test:package": "node scripts/test-package.mjs",
+    "check": "publint --strict && attw --pack .",
     "prepublishOnly": "npm run build"
   },
   "keywords": [
