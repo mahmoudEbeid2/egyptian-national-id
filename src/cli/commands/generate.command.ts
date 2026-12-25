@@ -1,6 +1,7 @@
 import { Command } from "commander";
 import { generateId } from "../../core";
 import { Gender } from "../../domain/Gender";
+import { runAction } from "../utils";
 
 export function generateCommand(program: Command) {
   program
@@ -18,18 +19,16 @@ export function generateCommand(program: Command) {
       if (options.female) gender = "Female";
 
       const opts = {
-        birthYear: options.year ? Number(options.year) : undefined,
-        birthMonth: options.month ? Number(options.month) : undefined,
-        birthDay: options.day ? Number(options.day) : undefined,
-        governorateCode: options.gov ? Number(options.gov) : undefined,
+        birthYear: options.year !== undefined ? Number(options.year) : undefined,
+        birthMonth: options.month !== undefined ? Number(options.month) : undefined,
+        birthDay: options.day !== undefined ? Number(options.day) : undefined,
+        governorateCode: options.gov !== undefined ? Number(options.gov) : undefined,
         gender,
       };
 
-      try {
+      runAction(() => {
         const result = generateId(opts);
         console.log(`🎉 Generated ID: ${result}`);
-      } catch (err: any) {
-        console.error("❌ Generation Error:", err.message);
-      }
+      }, "❌ Generation Error:");
     });
 }

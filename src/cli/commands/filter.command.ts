@@ -1,6 +1,13 @@
 import { Command } from "commander";
-import fs from "fs";
 import { filter } from "../../engine";
+import { readJsonArray, runAction } from "../utils";
+
+function parseAdult(value?: string): boolean | undefined {
+  if (value === undefined) return undefined;
+  if (value === "true") return true;
+  if (value === "false") return false;
+  throw new Error(`--adult must be "true" or "false", received "${value}"`);
+}
 
 export function filterCommand(program: Command) {
   program
@@ -9,15 +16,14 @@ export function filterCommand(program: Command) {
     .option("--key <key>", "Key containing national ID")
     .option("--adult <value>", "Filter adults (true/false)")
     .description("Filter national IDs from file")
-    .action((file, options) => {
-      const raw = fs.readFileSync(file, "utf-8");
-      const data = JSON.parse(raw);
+    .action((file, options) =>
+      runAction(() => {
+        const result = filter(readJsonArray(file), {
+          key: options.key,
+          isAdult: parseAdult(options.adult),
+        });
 
-      const result = filter(data, {
-        key: options.key,
-        isAdult: options.adult === "true",
-      });
-
-      console.log(JSON.stringify(result, null, 2));
-    });
+        console.log(JSON.stringify(result, null, 2));
+      }),
+    );
 }

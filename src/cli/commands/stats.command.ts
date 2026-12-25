@@ -1,6 +1,6 @@
 import { Command } from "commander";
-import fs from "fs";
 import { stats } from "../../engine";
+import { readJsonArray, runAction } from "../utils";
 
 export function statsCommand(program: Command) {
   program
@@ -8,14 +8,9 @@ export function statsCommand(program: Command) {
     .argument("<file>", "Path to JSON file")
     .option("--key <key>", "Key containing national ID")
     .description("Get statistics from IDs")
-    .action((file, options) => {
-      try {
-        const raw = fs.readFileSync(file, "utf-8");
-        const data = JSON.parse(raw);
-
-        if (!Array.isArray(data)) {
-          throw new Error("JSON file must contain an array");
-        }
+    .action((file, options) =>
+      runAction(() => {
+        const data = readJsonArray(file);
 
         const ids = options.key
           ? data.map((item: any) => item?.[options.key]).filter(Boolean)
@@ -24,8 +19,6 @@ export function statsCommand(program: Command) {
         const result = stats(ids);
 
         console.log(JSON.stringify(result, null, 2));
-      } catch (err: any) {
-        console.error("Error:", err.message);
-      }
-    });
+      }),
+    );
 }

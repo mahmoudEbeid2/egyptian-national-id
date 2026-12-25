@@ -8,12 +8,15 @@ import {
   validateCommand,
 } from "./commands";
 
+// Replaced at build time with the version from package.json (see tsup.config.ts).
+declare const __PKG_VERSION__: string;
+
 const program = new Command();
 
 program
   .name("egyid")
   .description("Egyptian National ID CLI Tool")
-  .version("1.0.0");
+  .version(__PKG_VERSION__);
 
 analyzeCommand(program);
 filterCommand(program);
