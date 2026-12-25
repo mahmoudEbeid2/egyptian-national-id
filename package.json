@@ -90,11 +90,16 @@
     }
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.6",
     "@types/node": "^20.19.43",
+    "publint": "^0.3.25",
     "tsup": "^8.5.1",
     "typescript": "^5.9.3",
     "vitest": "^4.0.18",
     "zod": "^4.6.7",
     "zod-v3": "npm:zod@^3.25.76"
+  },
+  "overrides": {
+    "esbuild": "^0.28.2"
   }
 }
