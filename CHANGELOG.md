@@ -10,6 +10,7 @@
 - `safeParse()` returns the analysis or `null` and never throws.
 - `genderAr` ("ذكر" or "أنثى") in the result of `parse()`.
 - `mask()` hides the serial and check digits for logs and UI.
+- `ageOn()` returns the age in full years on a given date. A "YYYY-MM-DD" string is read as a calendar date, so the result does not depend on the timezone.
 - `GOVERNORATES` (frozen) and `getGovernorate()`, which returns a copy.
 - `egypt-natid/zod` with `egyptianNationalId()`, a schema for Zod 3 (3.20 or later) and Zod 4. Zod is an optional peer dependency.
 - Types: `ValidateOptions`, `NationalIdErrorCode` and `NationalIdValidationResult`.
@@ -20,6 +21,8 @@
 
 ### Fixed
 
+- About 9% of IDs could be rejected although they are genuine. The check digit rule is not officially published, and public implementations disagree when the remainder of the weighted sum modulo 11 is 0: some expect 1 and others 0. Both digits are now accepted in that case; before, only 1 was. A genuine ID could still break the rule, so when rejecting one is costly, pass `{ checksum: false }`, or use `validateDetailed()` and treat `INVALID_CHECKSUM` as a warning.
+- `generateId()` no longer generates IDs with remainder 0, so they pass under both variants of the rule.
 - Editing the `governorate` object returned by `parse()` changed the result of later calls.
 - TypeScript projects that use ES modules get ES module type declarations.
 
