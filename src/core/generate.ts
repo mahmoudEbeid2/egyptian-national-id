@@ -1,6 +1,6 @@
 import { GOVERNORATES } from "../data";
 import { Gender } from "../domain/Gender";
-import { computeCheckDigit } from "./checksum";
+import { checksumRemainder, computeCheckDigit } from "./checksum";
 
 export interface GenerateOptions {
   birthYear?: number;
@@ -75,7 +75,9 @@ function pickBirthDate(options: GenerateOptions): { year: number; month: number;
 }
 
 /**
- * Generates a random, structurally valid ID for testing.
+ * Generates a random, structurally valid ID for testing. It avoids serials for
+ * which implementations disagree about the check digit (see
+ * `ValidateOptions.checksum`), so the ID also passes other validators.
  * @throws {RangeError} if an option is invalid or the birth date is in the future.
  */
 export function generateId(options?: GenerateOptions): string {
@@ -97,15 +99,20 @@ export function generateId(options?: GenerateOptions): string {
   if (gender === "female") genderDigit = pick([0, 2, 4, 6, 8]);
 
   const pad = (value: number, length: number) => String(value).padStart(length, "0");
-  const base = [
+  const prefix = [
     year >= 2000 ? 3 : 2,
     pad(year % 100, 2),
     pad(month, 2),
     pad(day, 2),
     pad(governorateCode, 2),
-    pad(Math.floor(Math.random() * 1000), 3),
-    genderDigit,
   ].join("");
+  const serial = Math.floor(Math.random() * 1000);
+
+  let base = `${prefix}${pad(serial, 3)}${genderDigit}`;
+  if (checksumRemainder(base) === 0) {
+    // The next serial never gives remainder 0 again, whichever digits carry over.
+    base = `${prefix}${pad((serial + 1) % 1000, 3)}${genderDigit}`;
+  }
 
   return `${base}${computeCheckDigit(base)}`;
 }

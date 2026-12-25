@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { generateId, GenerateOptions, parse, validate } from "../core";
+import { GOVERNORATES } from "../data";
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 function setToday(year: number, month: number, day: number) {
@@ -91,5 +93,44 @@ describe("generateId() accepts every satisfiable combination", () => {
   it("birth years 1900 and gender in any case", () => {
     const id = generateId({ birthYear: 1900, gender: "FEMALE" });
     expect(parse(id)).toMatchObject({ birthYear: 1900, gender: "Female" });
+  });
+});
+
+describe("generateId() avoids the ambiguous remainder 0", () => {
+  const WEIGHTS = [2, 7, 6, 5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
+  const remainder = (id: string) => WEIGHTS.reduce((sum, weight, i) => sum + weight * Number(id[i]), 0) % 11;
+
+  it("for every serial, with a fixed Math.random()", () => {
+    const random = vi.spyOn(Math, "random");
+    for (const gender of [undefined, "Male", "Female"]) {
+      for (let serial = 0; serial < 1000; serial++) {
+        random.mockReturnValue((serial + 0.5) / 1000);
+        const id = generateId({ birthYear: 1990, birthMonth: 5, birthDay: 20, governorateCode: 1, gender });
+        expect(remainder(id)).not.toBe(0);
+        expect(validate(id)).toBe(true);
+      }
+    }
+  });
+
+  it("for every governorate, gender and kind of date", () => {
+    const dates: GenerateOptions[] = [
+      {}, { birthYear: 1900 }, { birthYear: 2000, birthMonth: 2, birthDay: 29 }, { birthMonth: 12 }, { birthDay: 31 },
+    ];
+    for (const governorateCode of [undefined, ...Object.keys(GOVERNORATES).map(Number)]) {
+      for (const gender of [undefined, "Male", "Female"]) {
+        for (const date of dates) {
+          for (let i = 0; i < 20; i++) {
+            const id = generateId({ ...date, governorateCode, gender });
+            expect(remainder(id)).not.toBe(0);
+            const analysis = parse(id);
+            if (gender) expect(analysis.gender).toBe(gender);
+            if (governorateCode) expect(analysis.governorate?.code).toBe(governorateCode);
+            if (date.birthYear) expect(analysis.birthYear).toBe(date.birthYear);
+            if (date.birthMonth) expect(analysis.birthMonth).toBe(date.birthMonth);
+            if (date.birthDay) expect(analysis.birthDay).toBe(date.birthDay);
+          }
+        }
+      }
+    }
   });
 });
