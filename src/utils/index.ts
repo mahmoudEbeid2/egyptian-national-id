@@ -49,7 +49,7 @@ export function isFromGovernorate(nationalId: string | number, govCode: number):
 export function isFromRegion(nationalId: string | number, region: EconomicRegion): boolean {
   try {
     const analysis = parse(nationalId);
-    return analysis.region === region;
+    return analysis.region.toLowerCase() === region.toLowerCase();
   } catch {
     return false;
   }

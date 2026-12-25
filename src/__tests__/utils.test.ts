@@ -48,8 +48,14 @@ describe("Core Utils", () => {
     expect(isFromRegion(realMaleId, "Cairo")).toBe(false);
   });
 
+  it("should match regions case-insensitively in isFromRegion", () => {
+    expect(isFromRegion(realMaleId, "delta")).toBe(true);
+    expect(isFromRegion(realMaleId, "DELTA")).toBe(true);
+    expect(isFromRegion(realMaleId, "cairo")).toBe(false);
+  });
+
   it("should support number input", () => {
-    const validIdStr = generateId({ gender: "Male" });
+    const validIdStr = generateId({ gender: "Male", governorateCode: 1 });
     const numId = Number(validIdStr);
     expect(isMale(numId)).toBe(true);
     expect(isInsideEgypt(numId)).toBe(true);
