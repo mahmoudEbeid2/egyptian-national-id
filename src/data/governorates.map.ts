@@ -171,6 +171,12 @@ export const GOVERNORATES: Record<number, Governorate> = {
     nameAr: "الأقصر",
     region: "UpperEgyptSouth",
   },
+  31: {
+    code: 31,
+    nameEn: "Red Sea",
+    nameAr: "البحر الأحمر",
+    region: "UpperEgyptSouth",
+  },
 
   
   88: {
