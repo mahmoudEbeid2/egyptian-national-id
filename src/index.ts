@@ -5,6 +5,7 @@ export { validate } from "./core";
 export type { ValidateOptions } from "./core";
 export { sanitize } from "./core";
 export { mask } from "./core";
+export { ageOn } from "./core";
 export { NationalIdRegex, NationalIdSchemaMap } from "./core";
 
 export { GOVERNORATES, getGovernorate } from "./data";
