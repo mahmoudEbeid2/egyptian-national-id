@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `validate()`, `parse()` and every helper that takes an ID accept Arabic-Indic (٠-٩) and Persian (۰-۹) digits and surrounding whitespace. `parse()` returns the ID with Western digits.
+- `validate()` and `parse()` take an optional second argument: `checksum` (set it to `false` to skip the check digit) and `referenceDate` (the date used as "today" for the age and the future-date check).
+- `validateDetailed()` returns the data, or an error code with an English and an Arabic message.
+- `safeParse()` returns the analysis or `null` and never throws.
+- `genderAr` ("ذكر" or "أنثى") in the result of `parse()`.
+- `mask()` hides the serial and check digits for logs and UI.
+- `GOVERNORATES` and `getGovernorate()`.
+- `egypt-natid/zod` with `egyptianNationalId()`, a schema for Zod 3 (3.20 or later) and Zod 4. Zod is an optional peer dependency.
+- Types: `ValidateOptions`, `NationalIdErrorCode` and `NationalIdValidationResult`.
+
+### Changed
+
+- `sanitize()` converts Persian digits instead of removing them.
+
 ## 1.1.0 - 2026-12-25
 
 ### Added
