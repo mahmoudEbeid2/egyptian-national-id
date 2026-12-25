@@ -2,6 +2,8 @@ import { NationalIdAnalysis } from "../domain";
 import { ValidateOptions } from "./options";
 import { validateDetailed } from "./validateDetailed";
 
+/** Same as `parse(nationalId)`, with control over the checksum and the reference date. */
+export function parse(nationalId: string | number, options: ValidateOptions | undefined): NationalIdAnalysis;
 /**
  * Validates an ID and returns the data encoded in it.
  *
@@ -13,8 +15,7 @@ import { validateDetailed } from "./validateDetailed";
  * @throws {Error} if the ID is not valid.
  * @throws {RangeError} if `referenceDate` is not a valid date.
  */
-// The one-argument overload comes last so that `ids.map(parse)` still compiles.
-export function parse(nationalId: string | number, options: ValidateOptions | undefined): NationalIdAnalysis;
+// Keep this overload last: `ids.map(parse)` only compiles with it.
 export function parse(nationalId: string | number): NationalIdAnalysis;
 export function parse(nationalId: string | number, options?: ValidateOptions): NationalIdAnalysis {
   const result = validateDetailed(nationalId, options);

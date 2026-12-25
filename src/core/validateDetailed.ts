@@ -28,6 +28,8 @@ function analyze(nationalId: string, birthDate: Date, referenceDate: Date): Nati
   };
 }
 
+/** Same as `validateDetailed(nationalId)`, with control over the checksum and the reference date. */
+export function validateDetailed(nationalId: string | number, options: ValidateOptions | undefined): NationalIdValidationResult;
 /**
  * Validates an ID and explains the result. On success it returns the same data
  * as `parse()`. On failure it returns a code and a message in English and
@@ -44,8 +46,7 @@ function analyze(nationalId: string, birthDate: Date, referenceDate: Date): Nati
  * }
  * @throws {RangeError} if `referenceDate` is not a valid date.
  */
-// The one-argument overload comes last so that `ids.map(validateDetailed)` compiles.
-export function validateDetailed(nationalId: string | number, options: ValidateOptions | undefined): NationalIdValidationResult;
+// Keep this overload last: `ids.map(validateDetailed)` only compiles with it.
 export function validateDetailed(nationalId: string | number): NationalIdValidationResult;
 export function validateDetailed(nationalId: string | number, options?: ValidateOptions): NationalIdValidationResult {
   const result = checkId(nationalId, options);
