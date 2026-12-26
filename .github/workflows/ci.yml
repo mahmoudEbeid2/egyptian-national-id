@@ -34,6 +34,7 @@ jobs:
       - run: npm run test:tz
       - run: npm run build
       - run: npm run check
+      - run: npm run test:readme
       - run: npm pack
         if: matrix.node == 24
       - uses: actions/upload-artifact@v7
