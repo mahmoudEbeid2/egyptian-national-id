@@ -1,7 +1,7 @@
 {
   "name": "egypt-natid",
-  "version": "1.2.0",
-  "description": "Egyptian National ID validator, parser and generator (الرقم القومي المصري) for TypeScript, Node.js and React. Extract birth date, age, gender and governorate.",
+  "version": "1.2.1",
+  "description": "Egyptian National ID validator and Egyptian National ID parser for TypeScript and Node.js, with a test ID generator. التحقق من الرقم القومي المصري",
   "author": "Mahmoud Ebeid <https://github.com/mahmoudEbeid2>",
   "repository": {
     "type": "git",

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1 - 2026-12-26
+
+### Changed
+
+- The npm description. No code changes.
+
 ## 1.2.0 - 2026-12-26
 
 ### Added
